@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Products — TOOLTREK Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../admin.css" />
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar" id="adminSidebar"></aside>
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <h1>Products</h1>
+      <div class="admin-user" id="adminUser"></div>
+    </header>
+    <div class="admin-content">
+      <div class="panel">
+        <h3>Product Catalog <button class="btn btn-primary btn-sm" onclick="openNew()">＋ Add Product</button></h3>
+        <div class="admin-toolbar">
+          <input class="input" placeholder="Search by name or SKU…" oninput="filterRows(this.value)" />
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Thumbnail</th><th>Name / SKU</th><th>Category</th><th>Price</th><th>Stock</th><th>Hero</th><th>Actions</th></tr></thead>
+            <tbody id="prodTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Product Modal -->
+  <div class="admin-modal" id="productModal">
+    <div class="admin-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 id="modalTitle" style="margin:0;">Add Product</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeAdminModal('productModal')">✕ Close</button>
+      </div>
+      <form id="productForm" onsubmit="saveProduct(event)" enctype="multipart/form-data">
+        <div class="admin-form-grid">
+          <div><label>Product Name *</label><input class="input" id="p_name" name="name" required /></div>
+          <div><label>SKU</label><input class="input" id="p_sku" name="sku" /></div>
+          <div>
+            <label>Category *</label>
+            <select class="input" id="p_cat" name="cat"></select>
+          </div>
+          <div><label>Price ($) *</label><input class="input" id="p_price" name="price" type="number" step="0.01" required /></div>
+          <div><label>Compare-at Price ($)</label><input class="input" id="p_compare" name="compareAtPrice" type="number" step="0.01" /></div>
+          <div><label>Stock Units</label><input class="input" id="p_stock" name="stock" type="number" /></div>
+          <div><label>Badge Text (HOT, NEW…)</label><input class="input" id="p_badge" name="badge" /></div>
+          <div>
+            <label>Badge Style</label>
+            <select class="input" id="p_badgeClass" name="badgeClass">
+              <option value="">Default Yellow</option>
+              <option value="hot">Orange (HOT)</option>
+              <option value="new">Cyan (NEW)</option>
+            </select>
+          </div>
+          <div><label>Icon Key (fallback)</label>
+            <select class="input" id="p_icon" name="icon">
+              <option value="drill">drill</option>
+              <option value="wrench">wrench</option>
+              <option value="bolt">bolt</option>
+              <option value="glove">glove</option>
+              <option value="jack">jack</option>
+              <option value="laser">laser</option>
+            </select>
+          </div>
+          <div><label>Key Spec Line</label><input class="input" id="p_spec" name="spec" /></div>
+          <div class="full"><label>Description</label><textarea class="input" id="p_desc" name="description" rows="2"></textarea></div>
+          <div class="full">
+            <label>Specs (one per line: <code>Label|Value</code>)</label>
+            <textarea class="input" id="p_specsText" name="specsText" rows="3" placeholder="Voltage|20V Max&#10;Torque|1,200 in-lbs"></textarea>
+          </div>
+          <div class="full">
+            <label>Thumbnail Image (main product picture)</label>
+            <input class="input" type="file" name="thumbnail" id="p_thumb" accept="image/*" onchange="previewThumb(this)" />
+            <div style="display:flex;gap:10px;align-items:center;margin-top:10px;">
+              <img id="thumbPreview" class="thumb" style="display:none;width:84px;height:84px;" alt="Thumbnail preview" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="markRemoveThumb()">Remove Thumbnail</button>
+            </div>
+          </div>
+          <div class="full">
+            <label>Supporting Gallery Pictures (multiple)</label>
+            <input class="input" type="file" name="gallery" id="p_gallery" accept="image/*" multiple />
+            <div class="gallery-preview" id="galleryPreview"></div>
+          </div>
+          <div class="full" style="display:flex;align-items:center;gap:10px;">
+            <input type="checkbox" id="p_featured" name="featured" value="true" style="accent-color:var(--yellow);width:18px;height:18px;" />
+            <label style="margin:0;">Show in Dynamic Hero Rotator</label>
+          </div>
+        </div>
+        <div style="margin-top:18px;display:flex;gap:10px;">
+          <button class="btn btn-primary" type="submit">Save Product</button>
+          <button class="btn btn-outline" type="button" onclick="closeAdminModal('productModal')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+  <script src="../admin.js"></script>
+  <script>
+    mountAdminSidebar('products');
+    let allProducts = [], allCategories = [], editingId = null, editingGallery = [], removeThumb = false;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await guardAdmin())) return;
+      allCategories = await adminFetch('/api/categories').catch(() => []);
+      populateCatSelect();
+      await loadProducts();
+    });
+
+    function populateCatSelect() {
+      const sel = document.getElementById('p_cat');
+      sel.innerHTML = allCategories.map(c => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join('') || '<option value="power">Power Tools</option>';
+    }
+
+    async function loadProducts() {
+      allProducts = await adminFetch('/api/products').catch(() => []);
+      renderTable();
+    }
+
+    function renderTable(filter = '') {
+      const q = filter.toLowerCase();
+      const list = allProducts.filter(p => !q || p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q));
+      document.getElementById('prodTbody').innerHTML = list.length ? list.map(p => {
+        const thumb = p.thumbnail || p.image;
+        return `<tr>
+          <td>${thumb ? `<img src="${thumb}" class="thumb" alt="">` : '—'}</td>
+          <td><strong>${esc(p.name)}</strong><div style="font-size:0.74rem;color:var(--muted);font-family:var(--font-mono)">${esc(p.sku || '')}</div></td>
+          <td>${esc(p.catLabel || p.cat)}</td>
+          <td>$${Number(p.price).toFixed(2)}</td>
+          <td>${p.stock}</td>
+          <td>${p.featured ? '⭐' : '—'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-outline btn-sm" onclick="openEdit(${p.id})">Edit</button>
+            <button class="btn btn-outline btn-sm" style="border-color:var(--red);color:var(--red)" onclick="delProduct(${p.id})">Delete</button>
+          </td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="7" style="color:var(--muted)">No products found.</td></tr>';
+    }
+
+    function filterRows(v) { renderTable(v); }
+
+    function openNew() {
+      editingId = null; editingGallery = []; removeThumb = false;
+      document.getElementById('modalTitle').textContent = 'Add Product';
+      document.getElementById('productForm').reset();
+      document.getElementById('p_featured').checked = true;
+      document.getElementById('thumbPreview').style.display = 'none';
+      renderGalleryPreview(editingGallery);
+      openAdminModal('productModal');
+    }
+
+    function openEdit(id) {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      editingId = id;
+      editingGallery = [...(p.gallery || [])];
+      removeThumb = false;
+      document.getElementById('modalTitle').textContent = 'Edit Product';
+      document.getElementById('p_name').value = p.name || '';
+      document.getElementById('p_sku').value = p.sku || '';
+      document.getElementById('p_cat').value = p.cat || 'power';
+      document.getElementById('p_price').value = p.price ?? '';
+      document.getElementById('p_compare').value = p.compareAtPrice ?? '';
+      document.getElementById('p_stock').value = p.stock ?? 0;
+      document.getElementById('p_badge').value = p.badge || '';
+      document.getElementById('p_badgeClass').value = p.badgeClass || '';
+      document.getElementById('p_icon').value = p.icon || 'drill';
+      document.getElementById('p_spec').value = p.spec || '';
+      document.getElementById('p_desc').value = p.description || '';
+      document.getElementById('p_specsText').value = (p.specs || []).map(s => `${s.label}|${s.value}`).join('\n');
+      document.getElementById('p_featured').checked = !!p.featured;
+      const thumb = p.thumbnail || p.image;
+      const prev = document.getElementById('thumbPreview');
+      if (thumb) { prev.src = thumb; prev.style.display = 'block'; } else prev.style.display = 'none';
+      renderGalleryPreview(editingGallery);
+      openAdminModal('productModal');
+    }
+
+    function renderGalleryPreview(list) {
+      document.getElementById('galleryPreview').innerHTML = list.map((src, i) => `
+        <div class="gallery-item">
+          <img src="${src}" alt="">
+          <button type="button" onclick="removeGalleryItem(${i})">✕</button>
+        </div>
+      `).join('');
+    }
+    function removeGalleryItem(i) { editingGallery.splice(i, 1); renderGalleryPreview(editingGallery); }
+
+    function previewThumb(input) {
+      const prev = document.getElementById('thumbPreview');
+      if (input.files && input.files[0]) {
+        prev.src = URL.createObjectURL(input.files[0]);
+        prev.style.display = 'block';
+        removeThumb = false;
+      }
+    }
+    function markRemoveThumb() {
+      removeThumb = true;
+      document.getElementById('thumbPreview').style.display = 'none';
+      document.getElementById('p_thumb').value = '';
+    }
+
+    async function saveProduct(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const specsLines = (fd.get('specsText') || '').toString().split('\n').map(l => l.trim()).filter(Boolean);
+      const specs = specsLines.map(l => { const [label, ...rest] = l.split('|'); return { label: (label || '').trim(), value: rest.join('|').trim() }; });
+      fd.delete('specsText');
+      fd.set('specs', JSON.stringify(specs));
+      fd.set('existingGallery', JSON.stringify(editingGallery));
+      if (removeThumb) fd.set('removeThumbnail', 'true');
+      if (!fd.get('featured')) fd.set('featured', 'false');
+      const catObj = allCategories.find(c => c.slug === fd.get('cat'));
+      fd.set('catLabel', catObj ? catObj.name : 'Industrial');
+      try {
+        if (editingId) await adminFetch('/api/products/' + editingId, { method: 'PUT', body: fd });
+        else await adminFetch('/api/products', { method: 'POST', body: fd });
+        adminToast('✅ Product saved!');
+        closeAdminModal('productModal');
+        await loadProducts();
+      } catch (err) { adminToast('❌ ' + err.message, 'error'); }
+    }
+
+    async function delProduct(id) {
+      if (!confirm('Delete this product?')) return;
+      try {
+        await adminFetch('/api/products/' + id, { method: 'DELETE' });
+        adminToast('🗑️ Product deleted');
+        await loadProducts();
+      } catch (err) { adminToast('❌ ' + err.message, 'error'); }
+    }
+  </script>
+</body>
+</html>

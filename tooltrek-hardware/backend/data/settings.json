@@ -1,0 +1,34 @@
+{
+  "siteName": "TOOLTREK HARDWARE",
+  "tagline": "Industrial Power Tools, Fasteners & Safety Gear",
+  "metaTitle": "TOOLTREK HARDWARE — Industrial Power Tools, Fasteners & Safety Gear",
+  "metaDescription": "ToolTrek Hardware engineers battle-tested power tools, structural fasteners, and jobsite safety gear for crews who measure uptime in decades.",
+  "metaKeywords": "industrial hardware, power tools, brushless drill, structural fasteners, anchor bolts, safety PPE, hydraulic jack, laser level, contractor tools",
+  "ogImage": "/assets/logo-badge.svg",
+  "canonicalBase": "https://tooltrekhardware.com",
+  "phone": "+92-324-4651561",
+  "email": "dispatch@tooltrekhardware.com",
+  "address": "4800 Industrial Parkway, Suite 120, Detroit",
+  "announcement": "⚡ Free Express Freight over $250 • ISO 9001:2025 Certified • Same-Day Dispatch before 4PM EST",
+  "freeShipThreshold": 250,
+  "heroEyebrow": "INDUSTRIAL HARDWARE • BUILT FOR THE LONG TREK",
+  "heroSubtitle": "ToolTrek Hardware engineers battle-tested power tools, structural fasteners, and jobsite safety gear for crews who measure uptime in decades—not days.",
+  "heroWords": [
+    "Power Tools",
+    "Structural Fasteners",
+    "Hydraulic Jacks",
+    "Safety Gear",
+    "Precision Lasers"
+  ],
+  "heroCtaPrimaryLabel": "Explore Full Catalog",
+  "heroCtaPrimaryHref": "products.html",
+  "heroCtaSecondaryLabel": "Build Custom Tool",
+  "heroCtaSecondaryHref": "#configurator",
+  "social": {
+    "facebook": "#",
+    "instagram": "#",
+    "linkedin": "#",
+    "twitter": "#",
+    "youtube": ""
+  }
+}
