@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Login — TOOLTREK HARDWARE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../admin.css" />
+</head>
+<body class="admin-login-body">
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="../assets/logo-badge.svg" alt="TOOLTREK" class="brand-mark" />
+      <div class="brand-text"><span class="brand-name">TOOLTREK</span><span class="brand-sub">ADMIN CONTROL</span></div>
+    </div>
+    <h1>Secure Admin Login</h1>
+    <p class="login-sub">Enter your credentials to manage products, categories, orders, and site content.</p>
+    <form id="loginForm" onsubmit="doLogin(event)">
+      <div class="form-group"><label>Username</label><input class="input" name="username" required autocomplete="username" /></div>
+      <div class="form-group"><label>Password</label><input class="input" name="password" type="password" required autocomplete="current-password" /></div>
+      <button class="btn btn-primary" type="submit" style="width:100%;">Sign In →</button>
+    </form>
+    <p class="login-hint">Default credentials: <code>admin</code> / <code>tooltrek2026</code><br>(change immediately in Settings → Security)</p>
+    <a href="../index.html" class="login-back">← Back to storefront</a>
+  </div>
+  <div id="toastStack" class="toast-stack"></div>
+  <script src="../admin.js"></script>
+  <script>
+    async function doLogin(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: fd.get('username'), password: fd.get('password') })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Login failed');
+        setToken(data.token);
+        setUser(data.user);
+        adminToast('✅ Welcome back!');
+        setTimeout(() => location.href = 'index.html', 300);
+      } catch (err) {
+        adminToast('❌ ' + err.message, 'error');
+      }
+    }
+    if (getToken()) {
+      fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + getToken() } })
+        .then(r => { if (r.ok) location.href = 'index.html'; })
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>

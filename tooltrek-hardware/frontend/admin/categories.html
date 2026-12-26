@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Categories — TOOLTREK Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../admin.css" />
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar" id="adminSidebar"></aside>
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <h1>Categories</h1>
+      <div class="admin-user" id="adminUser"></div>
+    </header>
+    <div class="admin-content">
+      <div class="panel">
+        <h3>Category Manager <button class="btn btn-primary btn-sm" onclick="openNewCat()">＋ Add Category</button></h3>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Thumbnail</th><th>Name</th><th>Slug</th><th>Icon</th><th>Order</th><th>Actions</th></tr></thead>
+            <tbody id="catTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="admin-modal" id="catModal">
+    <div class="admin-modal-box" style="max-width:640px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 id="catModalTitle" style="margin:0;">Add Category</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeAdminModal('catModal')">✕ Close</button>
+      </div>
+      <form id="catForm" onsubmit="saveCat(event)" enctype="multipart/form-data">
+        <div class="admin-form-grid">
+          <div><label>Name *</label><input class="input" id="c_name" name="name" required /></div>
+          <div><label>Slug (URL)</label><input class="input" id="c_slug" name="slug" placeholder="auto-generated" /></div>
+          <div><label>Icon (emoji)</label><input class="input" id="c_icon" name="icon" placeholder="⚡" /></div>
+          <div><label>Display Count</label><input class="input" id="c_count" name="count" placeholder="8,420 SKUs" /></div>
+          <div><label>Order</label><input class="input" id="c_order" name="order" type="number" /></div>
+          <div class="full"><label>Description</label><textarea class="input" id="c_desc" name="description" rows="2"></textarea></div>
+          <div class="full">
+            <label>Category Thumbnail</label>
+            <input class="input" type="file" name="thumbnail" id="c_thumb" accept="image/*" onchange="previewCatThumb(this)" />
+            <div style="display:flex;gap:10px;align-items:center;margin-top:10px;">
+              <img id="catThumbPreview" class="thumb" style="display:none;width:84px;height:84px;" alt="">
+              <button type="button" class="btn btn-outline btn-sm" onclick="markRemoveCatThumb()">Remove Thumbnail</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:18px;display:flex;gap:10px;">
+          <button class="btn btn-primary" type="submit">Save Category</button>
+          <button class="btn btn-outline" type="button" onclick="closeAdminModal('catModal')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+  <script src="../admin.js"></script>
+  <script>
+    mountAdminSidebar('categories');
+    let allCats = [], editingCatId = null, removeCatThumb = false;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await guardAdmin())) return;
+      await loadCats();
+    });
+
+    async function loadCats() {
+      allCats = await adminFetch('/api/categories').catch(() => []);
+      document.getElementById('catTbody').innerHTML = allCats.length ? allCats.map(c => `
+        <tr>
+          <td>${c.thumbnail ? `<img src="${c.thumbnail}" class="thumb" alt="">` : '—'}</td>
+          <td><strong>${esc(c.name)}</strong></td>
+          <td style="font-family:var(--font-mono)">${esc(c.slug)}</td>
+          <td>${esc(c.icon || '')}</td>
+          <td>${c.order ?? ''}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-outline btn-sm" onclick="openEditCat(${c.id})">Edit</button>
+            <button class="btn btn-outline btn-sm" style="border-color:var(--red);color:var(--red)" onclick="delCat(${c.id})">Delete</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" style="color:var(--muted)">No categories yet.</td></tr>';
+    }
+
+    function openNewCat() {
+      editingCatId = null; removeCatThumb = false;
+      document.getElementById('catModalTitle').textContent = 'Add Category';
+      document.getElementById('catForm').reset();
+      document.getElementById('catThumbPreview').style.display = 'none';
+      openAdminModal('catModal');
+    }
+    function openEditCat(id) {
+      const c = allCats.find(x => x.id === id);
+      if (!c) return;
+      editingCatId = id; removeCatThumb = false;
+      document.getElementById('catModalTitle').textContent = 'Edit Category';
+      document.getElementById('c_name').value = c.name || '';
+      document.getElementById('c_slug').value = c.slug || '';
+      document.getElementById('c_icon').value = c.icon || '';
+      document.getElementById('c_count').value = c.count || '';
+      document.getElementById('c_order').value = c.order ?? '';
+      document.getElementById('c_desc').value = c.description || '';
+      const prev = document.getElementById('catThumbPreview');
+      if (c.thumbnail) { prev.src = c.thumbnail; prev.style.display = 'block'; } else prev.style.display = 'none';
+      openAdminModal('catModal');
+    }
+    function previewCatThumb(input) {
+      const prev = document.getElementById('catThumbPreview');
+      if (input.files && input.files[0]) {
+        prev.src = URL.createObjectURL(input.files[0]);
+        prev.style.display = 'block';
+        removeCatThumb = false;
+      }
+    }
+    function markRemoveCatThumb() {
+      removeCatThumb = true;
+      document.getElementById('catThumbPreview').style.display = 'none';
+      document.getElementById('c_thumb').value = '';
+    }
+
+    async function saveCat(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      if (removeCatThumb) fd.set('removeThumbnail', 'true');
+      try {
+        if (editingCatId) await adminFetch('/api/categories/' + editingCatId, { method: 'PUT', body: fd });
+        else await adminFetch('/api/categories', { method: 'POST', body: fd });
+        adminToast('✅ Category saved!');
+        closeAdminModal('catModal');
+        await loadCats();
+      } catch (err) { adminToast('❌ ' + err.message, 'error'); }
+    }
+
+    async function delCat(id) {
+      if (!confirm('Delete this category?')) return;
+      try {
+        await adminFetch('/api/categories/' + id, { method: 'DELETE' });
+        adminToast('🗑️ Category deleted');
+        await loadCats();
+      } catch (err) { adminToast('❌ ' + err.message, 'error'); }
+    }
+  </script>
+</body>
+</html>

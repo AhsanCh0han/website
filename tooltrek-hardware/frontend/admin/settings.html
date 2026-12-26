@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Site Settings & SEO — TOOLTREK Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../admin.css" />
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar" id="adminSidebar"></aside>
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <h1>Site Settings & SEO</h1>
+      <div class="admin-user" id="adminUser"></div>
+    </header>
+    <div class="admin-content">
+      <div class="panel">
+        <h3>Storefront Content & SEO</h3>
+        <form id="settingsForm" onsubmit="saveSettings(event)">
+          <div class="admin-form-grid">
+            <div><label>Site Name</label><input class="input" name="siteName" /></div>
+            <div><label>Tagline</label><input class="input" name="tagline" /></div>
+            <div class="full"><label>Meta Title (SEO)</label><input class="input" name="metaTitle" /></div>
+            <div class="full"><label>Meta Description (SEO)</label><textarea class="input" name="metaDescription" rows="2"></textarea></div>
+            <div class="full"><label>Meta Keywords (SEO)</label><input class="input" name="metaKeywords" /></div>
+            <div><label>OG Image URL</label><input class="input" name="ogImage" /></div>
+            <div><label>Canonical Base URL</label><input class="input" name="canonicalBase" /></div>
+            <div><label>Phone</label><input class="input" name="phone" /></div>
+            <div><label>Email</label><input class="input" name="email" /></div>
+            <div class="full"><label>Address</label><input class="input" name="address" /></div>
+            <div class="full"><label>Announcement Ticker</label><input class="input" name="announcement" /></div>
+            <div><label>Free Ship Threshold ($)</label><input class="input" name="freeShipThreshold" type="number" /></div>
+            <div><label>Hero Eyebrow</label><input class="input" name="heroEyebrow" /></div>
+            <div class="full"><label>Hero Subtitle</label><textarea class="input" name="heroSubtitle" rows="2"></textarea></div>
+            <div class="full"><label>Hero Rotating Words (comma-separated)</label><input class="input" name="heroWords" /></div>
+            <div><label>Primary CTA Label</label><input class="input" name="heroCtaPrimaryLabel" /></div>
+            <div><label>Primary CTA Href</label><input class="input" name="heroCtaPrimaryHref" /></div>
+            <div><label>Secondary CTA Label</label><input class="input" name="heroCtaSecondaryLabel" /></div>
+            <div><label>Secondary CTA Href</label><input class="input" name="heroCtaSecondaryHref" /></div>
+            <div><label>Facebook URL</label><input class="input" name="social_facebook" /></div>
+            <div><label>Instagram URL</label><input class="input" name="social_instagram" /></div>
+            <div><label>LinkedIn URL</label><input class="input" name="social_linkedin" /></div>
+            <div><label>Twitter / X URL</label><input class="input" name="social_twitter" /></div>
+          </div>
+          <button class="btn btn-primary" type="submit" style="margin-top:16px;">Save Site Settings</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3>Security — Change Admin Password</h3>
+        <form id="passForm" onsubmit="changePassword(event)">
+          <div class="admin-form-grid">
+            <div><label>Current Password</label><input class="input" name="currentPassword" type="password" required /></div>
+            <div><label>New Password (min 6 chars)</label><input class="input" name="newPassword" type="password" required minlength="6" /></div>
+          </div>
+          <button class="btn btn-primary" type="submit" style="margin-top:16px;">Update Password</button>
+        </form>
+      </div>
+    </div>
+  </main>
+  <div id="toastStack" class="toast-stack"></div>
+  <script src="../admin.js"></script>
+  <script>
+    mountAdminSidebar('settings');
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await guardAdmin())) return;
+      await loadSettings();
+    });
+
+    async function loadSettings() {
+      const s = await adminFetch('/api/settings').catch(() => ({}));
+      const f = document.getElementById('settingsForm');
+      const set = (name, val) => { const el = f.elements[name]; if (el) el.value = val ?? ''; };
+      set('siteName', s.siteName);
+      set('tagline', s.tagline);
+      set('metaTitle', s.metaTitle);
+      set('metaDescription', s.metaDescription);
+      set('metaKeywords', s.metaKeywords);
+      set('ogImage', s.ogImage);
+      set('canonicalBase', s.canonicalBase);
+      set('phone', s.phone);
+      set('email', s.email);
+      set('address', s.address);
+      set('announcement', s.announcement);
+      set('freeShipThreshold', s.freeShipThreshold);
+      set('heroEyebrow', s.heroEyebrow);
+      set('heroSubtitle', s.heroSubtitle);
+      set('heroWords', Array.isArray(s.heroWords) ? s.heroWords.join(', ') : '');
+      set('heroCtaPrimaryLabel', s.heroCtaPrimaryLabel);
+      set('heroCtaPrimaryHref', s.heroCtaPrimaryHref);
+      set('heroCtaSecondaryLabel', s.heroCtaSecondaryLabel);
+      set('heroCtaSecondaryHref', s.heroCtaSecondaryHref);
+      set('social_facebook', s.social?.facebook);
+      set('social_instagram', s.social?.instagram);
+      set('social_linkedin', s.social?.linkedin);
+      set('social_twitter', s.social?.twitter);
+    }
+
+    async function saveSettings(e) {
+      e.preventDefault();
+      const f = e.target;
+      const g = n => f.elements[n]?.value ?? '';
+      const body = {
+        siteName: g('siteName'),
+        tagline: g('tagline'),
+        metaTitle: g('metaTitle'),
+        metaDescription: g('metaDescription'),
+        metaKeywords: g('metaKeywords'),
+        ogImage: g('ogImage'),
+        canonicalBase: g('canonicalBase'),
+        phone: g('phone'),
+        email: g('email'),
+        address: g('address'),
+        announcement: g('announcement'),
+        freeShipThreshold: Number(g('freeShipThreshold')) || 250,
+        heroEyebrow: g('heroEyebrow'),
+        heroSubtitle: g('heroSubtitle'),
+        heroWords: g('heroWords').split(',').map(w => w.trim()).filter(Boolean),
+        heroCtaPrimaryLabel: g('heroCtaPrimaryLabel'),
+        heroCtaPrimaryHref: g('heroCtaPrimaryHref'),
+        heroCtaSecondaryLabel: g('heroCtaSecondaryLabel'),
+        heroCtaSecondaryHref: g('heroCtaSecondaryHref'),
+        social: {
+          facebook: g('social_facebook'),
+          instagram: g('social_instagram'),
+          linkedin: g('social_linkedin'),
+          twitter: g('social_twitter'),
+          youtube: g('social_youtube')
+        }
+      };
+      try {
+        await adminFetch('/api/settings', { method: 'PUT', body });
+        adminToast('✅ Settings saved — storefront updated live');
+      } catch (err) { adminToast('❌ ' + err.message, 'error'); }
+    }
+
+    async function changePassword(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        const pwRes = await adminFetch('/api/auth/change-password', {
+          method: 'POST',
+          body: { currentPassword: fd.get('currentPassword'), newPassword: fd.get('newPassword') }
+        });
+        if (pwRes && pwRes.token) setToken(pwRes.token);   // keep this session alive; other sessions are signed out
+        adminToast('✅ Password changed successfully');
+        e.target.reset();
+      } catch (err) { adminToast('❌ ' + err.message, 'error'); }
+    }
+  </script>
+</body>
+</html>

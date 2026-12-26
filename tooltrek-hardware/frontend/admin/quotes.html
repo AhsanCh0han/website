@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Quotes — TOOLTREK Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Space+Grotesk:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css" />
+  <link rel="stylesheet" href="../admin.css" />
+</head>
+<body class="admin-body">
+  <aside class="admin-sidebar" id="adminSidebar"></aside>
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <h1>Bulk Quotes Inbox</h1>
+      <div class="admin-user" id="adminUser"></div>
+    </header>
+    <div class="admin-content">
+      <div class="panel">
+        <h3>Quote Requests</h3>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead><tr><th>Company</th><th>Contact</th><th>Request</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="quotesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="toastStack" class="toast-stack"></div>
+  <script src="../admin.js"></script>
+  <script>
+    mountAdminSidebar('quotes');
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await guardAdmin())) return;
+      await loadQuotes();
+    });
+    async function loadQuotes() {
+      const quotes = await adminFetch('/api/quotes').catch(() => []);
+      document.getElementById('quotesTbody').innerHTML = quotes.length ? quotes
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+        .map(q => `
+          <tr>
+            <td><strong>${esc(q.company)}</strong></td>
+            <td>${esc(q.contact)}</td>
+            <td style="max-width:340px;">${esc(q.message)}</td>
+            <td>${(q.createdAt || '').slice(0, 10)}</td>
+            <td><button class="btn btn-outline btn-sm" style="border-color:var(--red);color:var(--red)" onclick="delQuote(${q.id})">Delete</button></td>
+          </tr>
+        `).join('') : '<tr><td colspan="5" style="color:var(--muted)">No quote requests yet.</td></tr>';
+    }
+    async function delQuote(id) {
+      if (!confirm('Delete this quote request?')) return;
+      try {
+        await adminFetch('/api/quotes/' + id, { method: 'DELETE' });
+        adminToast('🗑️ Quote deleted');
+        await loadQuotes();
+      } catch (err) { adminToast('❌ ' + err.message, 'error'); }
+    }
+  </script>
+</body>
+</html>
