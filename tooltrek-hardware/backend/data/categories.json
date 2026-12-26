@@ -1,9 +1,0 @@
-[
-  { "id": 1, "name": "Power Tools", "slug": "power", "icon": "⚡", "description": "Brushless hammer drills, impact wrenches, and cordless grinders.", "count": "8,420 SKUs", "thumbnail": null, "order": 1, "featured": true },
-  { "id": 2, "name": "Hand Tools", "slug": "hand", "icon": "🔧", "description": "72-tooth ratchet sets, forged wrenches, and bar clamps.", "count": "11,150 SKUs", "thumbnail": null, "order": 2, "featured": true },
-  { "id": 3, "name": "Fasteners & Anchors", "slug": "fasteners", "icon": "🔩", "description": "Grade 10.9 structural bolts and 316 stainless wedge anchors.", "count": "19,800 SKUs", "thumbnail": null, "order": 3, "featured": true },
-  { "id": 4, "name": "Safety & PPE", "slug": "safety", "icon": "🦺", "description": "ANSI A5 cut-resistant gloves and panoramic anti-fog goggles.", "count": "5,300 SKUs", "thumbnail": null, "order": 4, "featured": true },
-  { "id": 5, "name": "Hydraulics & Lifting", "slug": "hydraulics", "icon": "🏋️", "description": "2-ton dual-pump floor jacks and load-rated shop cranes.", "count": "2,140 SKUs", "thumbnail": null, "order": 5, "featured": true },
-  { "id": 6, "name": "Measuring & Precision", "slug": "measuring", "icon": "📐", "description": "360° green cross-line lasers and 0.0005\" digital calipers.", "count": "3,190 SKUs", "thumbnail": null, "order": 6, "featured": true },
-  { "id": 7, "name": "Pneumatics & Fittings", "slug": "pneumatics", "icon": "🔗", "description": "Push-to-connect PC fittings, PU air hose, and quick couplers.", "count": "4,200 SKUs", "thumbnail": null, "order": 7, "featured": true }
-]
